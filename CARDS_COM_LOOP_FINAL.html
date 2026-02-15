@@ -1,0 +1,3823 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galeria de Vídeos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #ffffff;
+            color: #1a1a1a;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .upload-section {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px dashed #ddd;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background: #f0f0f0;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            font-weight: 600;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .video-item {
+            background: #f9f9f9;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            position: relative;
+            border: 1px solid #e0e0e0;
+        }
+
+        .video-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .video-item.has-sound {
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.6);
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 59, 48, 0.9);
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 59, 48, 1);
+            transform: scale(1.1);
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 177.78%; /* 9:16 aspect ratio */
+            background: #000;
+        }
+
+        video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            cursor: pointer;
+        }
+
+        .sound-icon {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 24px;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .video-item.has-sound .sound-icon {
+            opacity: 1;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .video-item:hover .video-overlay {
+            opacity: 1;
+        }
+
+        .video-item.playing .video-overlay {
+            opacity: 0;
+        }
+
+        .play-icon {
+            width: 0;
+            height: 0;
+            border-left: 30px solid white;
+            border-top: 20px solid transparent;
+            border-bottom: 20px solid transparent;
+            opacity: 0.9;
+        }
+
+        .video-info {
+            padding: 15px;
+            background: #f0f0f0;
+        }
+
+        .video-name {
+            font-size: 0.9rem;
+            color: #555;
+            word-break: break-word;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+        
+        .video-name:hover {
+            color: #667eea;
+            text-decoration: underline;
+        }
+
+        /* Speed Controls */
+        .speed-controls {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+            flex-direction: column;
+        }
+
+        .restart-float-btn {
+            background: rgba(52, 199, 89, 0.95);
+            color: white;
+            border: 2px solid #34c759;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            min-width: 80px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .restart-float-btn:hover {
+            background: rgba(40, 167, 69, 0.95);
+            border-color: #28a745;
+            transform: translateY(-2px);
+        }
+
+        .restart-float-btn:active {
+            transform: translateY(0);
+        }
+
+        .speed-btn, .pause-btn {
+            background: rgba(102, 126, 234, 0.95);
+            color: white;
+            border: 2px solid #667eea;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            min-width: 80px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .speed-btn:hover, .pause-btn:hover {
+            background: rgba(118, 75, 162, 0.95);
+            border-color: #764ba2;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .speed-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            color: white;
+        }
+
+        /* Frame Control Buttons */
+        .frame-btn {
+            background: rgba(102, 126, 234, 0.95);
+            color: white;
+            border: 2px solid #667eea;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            min-width: 80px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .frame-btn:hover {
+            background: rgba(118, 75, 162, 0.95);
+            border-color: #764ba2;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .frame-btn:active {
+            transform: translateY(0);
+        }
+
+        .pause-btn {
+            background: rgba(102, 126, 234, 0.95);
+            border-color: #667eea;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .pause-btn:hover {
+            background: rgba(118, 75, 162, 1);
+            color: white;
+        }
+
+        .pause-btn.paused {
+            background: rgba(52, 199, 89, 0.95);
+            border-color: #34c759;
+            color: white;
+        }
+
+        .replay-btn {
+            background: rgba(102, 126, 234, 0.95);
+            border-color: #667eea;
+            font-size: 1.2rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        .replay-btn:hover {
+            background: rgba(118, 75, 162, 1);
+            color: white;
+        }
+
+        .replay-btn.active {
+            background: rgba(255, 149, 0, 0.95);
+            border-color: #ff9500;
+            color: white;
+        }
+
+        .fullscreen-btn {
+            background: rgba(102, 126, 234, 0.95);
+            border-color: #667eea;
+            font-size: 1.2rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(118, 75, 162, 1);
+            color: white;
+        }
+
+        .record-btn {
+            background: rgba(102, 126, 234, 0.95);
+            border-color: #667eea;
+            font-size: 1.2rem;
+            color: white;
+            font-weight: 700;
+        }
+
+        .record-btn:hover {
+            background: rgba(118, 75, 162, 1);
+            color: white;
+        }
+
+        /* Minimize Button - Yellow */
+        .minimize-btn {
+            background: rgba(255, 204, 0, 0.95);
+            border: 2px solid #ffcc00;
+            color: #1a1a1a;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            min-width: 80px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .minimize-btn:hover {
+            background: rgba(255, 193, 7, 1);
+            border-color: #ffc107;
+            transform: translateY(-2px);
+            color: #1a1a1a;
+        }
+
+        .minimize-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Mini Fullscreen Window */
+        .mini-fullscreen {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90vw;
+            max-width: 800px;
+            height: 80vh;
+            background: #000;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            display: none;
+            overflow: hidden;
+        }
+
+        .mini-fullscreen.active {
+            display: block;
+            animation: fadeInScale 0.3s ease;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .mini-fullscreen-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 59, 48, 0.95);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 24px;
+            z-index: 2001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .mini-fullscreen-close:hover {
+            background: rgba(255, 59, 48, 1);
+            transform: scale(1.1);
+        }
+
+        .mini-fullscreen video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Controls inside mini fullscreen */
+        .mini-fullscreen-controls {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 2002;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 90%;
+        }
+
+        /* Second row of controls */
+        .mini-fullscreen-controls-row2 {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 2002;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 90%;
+        }
+
+        .mini-control-btn {
+            background: rgba(26, 26, 26, 0.95);
+            color: white;
+            border: 2px solid #444;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .mini-control-btn:hover {
+            background: rgba(102, 126, 234, 0.95);
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .mini-control-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+        }
+
+        .mini-pause-btn {
+            background: rgba(255, 149, 0, 0.95);
+            border-color: #ff9500;
+            font-size: 1.2rem;
+        }
+
+        .mini-pause-btn:hover {
+            background: rgba(255, 149, 0, 1);
+        }
+
+        .mini-pause-btn.paused {
+            background: rgba(52, 199, 89, 0.95);
+            border-color: #34c759;
+        }
+
+        .mini-replay-btn {
+            background: rgba(255, 204, 0, 0.95);
+            border-color: #ffcc00;
+            font-size: 1.2rem;
+            color: #1a1a1a;
+            font-weight: 700;
+        }
+
+        .mini-replay-btn:hover {
+            background: rgba(255, 204, 0, 1);
+        }
+
+        .mini-replay-btn.active {
+            background: rgba(255, 149, 0, 0.95);
+            border-color: #ff9500;
+            color: white;
+        }
+
+        /* Progress Bar */
+        .mini-progress-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.3);
+            z-index: 2001;
+        }
+
+        .mini-progress-bar {
+            height: 100%;
+            background: #ff0000;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        .mini-checkpoint-a,
+        .mini-checkpoint-b {
+            position: absolute;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: #ffff00;
+            box-shadow: 0 0 10px #ffff00;
+            transition: left 0.3s ease;
+        }
+
+        .mini-checkpoint-a {
+            left: 0%;
+        }
+
+        .mini-checkpoint-b {
+            left: 0%;
+            display: none; /* Hidden by default until B is set */
+        }
+
+        .mini-checkpoint-a::after,
+        .mini-checkpoint-b::after {
+            content: attr(data-label);
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #ffff00;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            white-space: nowrap;
+            margin-top: 2px;
+        }
+
+        .mini-checkpoint-a::after {
+            content: 'A';
+        }
+
+        .mini-checkpoint-b::after {
+            content: 'B';
+        }
+
+        .mini-next-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #667eea;
+            font-size: 1.2rem;
+        }
+
+        .mini-next-btn:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        .mini-fullscreen-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1999;
+            display: none;
+            backdrop-filter: blur(5px);
+        }
+
+        .mini-fullscreen-overlay.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Camera Recording Mode */
+        .video-camera-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 50%;
+            max-width: 600px;
+            flex-shrink: 0;
+        }
+        
+        .video-controls-camera-mode {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        
+        .camera-mode-active .gallery {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .camera-mode-active .gallery .video-item {
+            width: 100%;
+            max-width: none;
+        }
+        
+        .camera-mode-active .gallery .video-wrapper {
+            max-height: 800px;
+        }
+
+        .camera-mode-active .video-item:not(.has-sound) {
+            display: none;
+        }
+
+        /* Container para vídeo e câmera lado a lado */
+        body.camera-mode-active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-by-side-container {
+            display: none;
+            gap: 40px;
+            max-width: 1600px;
+            margin: 30px auto;
+            padding: 0 20px;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        body.camera-mode-active .side-by-side-container {
+            display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+        }
+
+        body.camera-mode-active > .gallery {
+            display: none;
+        }
+        
+        body.camera-mode-active #galleryNormal {
+            display: none !important;
+        }
+
+        .camera-container {
+            display: none;
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #ff2d55;
+            box-shadow: 0 10px 30px rgba(255, 45, 85, 0.3);
+            width: 50%;
+            max-width: 600px;
+            flex-shrink: 0;
+        }
+
+        .camera-container.active {
+            display: block;
+        }
+
+        .camera-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #ff2d55;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .camera-wrapper {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            aspect-ratio: 9/16;
+            max-height: 800px;
+        }
+
+        .camera-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            background: #000;
+            object-fit: cover;
+        }
+
+        .camera-video.active {
+            display: block !important;
+        }
+
+        .camera-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 1.2rem;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .camera-btn {
+            background: rgba(255, 255, 255, 0.95);
+            color: #1a1a1a;
+            border: 2px solid #ddd;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .camera-btn:hover {
+            background: rgba(102, 126, 234, 0.95);
+            border-color: #667eea;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .camera-btn.primary {
+            background: rgba(255, 45, 85, 0.95);
+            border-color: #ff2d55;
+            color: white;
+        }
+
+        .camera-btn.primary:hover {
+            background: rgba(255, 45, 85, 1);
+        }
+
+        .camera-btn.recording {
+            animation: pulse 1.5s infinite;
+        }
+
+        .camera-btn.success {
+            background: rgba(52, 199, 89, 0.95);
+            border-color: #34c759;
+            color: white;
+        }
+
+        .camera-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .recording-dot {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        .close-camera-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 59, 48, 0.95);
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .close-camera-btn:hover {
+            background: rgba(255, 59, 48, 1);
+            transform: scale(1.1);
+        }
+
+        /* Media queries para telas menores - ajustar apenas tamanhos, não direção */
+        @media (max-width: 968px) {
+            body.camera-mode-active .side-by-side-container {
+                gap: 20px;
+                padding: 0 10px;
+            }
+
+            .video-camera-wrapper,
+            .camera-container {
+                width: 48%;
+            }
+            
+            .camera-mode-active .gallery .video-wrapper {
+                max-height: 600px;
+            }
+            
+            .camera-wrapper {
+                max-height: 600px !important;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            body.camera-mode-active .side-by-side-container {
+                gap: 10px;
+                padding: 0 5px;
+            }
+
+            .video-camera-wrapper,
+            .camera-container {
+                width: 48%;
+            }
+            
+            .camera-title {
+                font-size: 1rem;
+            }
+            
+            .camera-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Next Video Button */
+        .next-video-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.5rem;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .next-video-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.6);
+        }
+
+        .next-video-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.2rem;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .gallery {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 15px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .speed-controls {
+                bottom: 20px;
+                left: 20px;
+            }
+
+            .next-video-btn {
+                bottom: 20px;
+                right: 20px;
+                width: 50px;
+                height: 50px;
+                font-size: 1.2rem;
+            }
+
+            .speed-btn, .pause-btn {
+                padding: 10px 16px;
+                font-size: 0.9rem;
+                min-width: 70px;
+            }
+        }
+
+        .stats {
+            text-align: center;
+            color: #999;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .delete-all-btn {
+            background: linear-gradient(135deg, #ff3b30 0%, #ff6b6b 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            margin-top: 15px;
+            display: inline-block;
+        }
+
+        .delete-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 59, 48, 0.4);
+        }
+
+        .delete-all-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Recording indicator sobreposto no vídeo */
+        .recording-indicator-camera {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 0, 0, 0.85);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            z-index: 5;
+            backdrop-filter: blur(4px);
+        }
+
+        .recording-indicator-camera.active {
+            display: flex;
+        }
+
+        /* Takes list inside camera container */
+        .takes-info-camera {
+            background: #f3f4f6;
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 15px;
+        }
+
+        .takes-title-camera {
+            font-weight: 700;
+            color: #374151;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .take-list-camera {
+            list-style: none;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .take-list-camera::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .take-list-camera::-webkit-scrollbar-thumb {
+            background: #aaa;
+            border-radius: 10px;
+        }
+
+        .take-item-camera {
+            background: white;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #667eea;
+            font-size: 0.88rem;
+            color: #374151;
+        }
+
+        .take-item-camera.deleted {
+            opacity: 0.5;
+            text-decoration: line-through;
+            border-left-color: #ef4444;
+        }
+
+        .take-actions-camera {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .take-action-btn {
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 4px 10px;
+            transition: all 0.2s;
+            color: white;
+        }
+
+        .take-action-btn:hover {
+            transform: scale(1.08);
+        }
+
+        .take-action-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .take-btn-dl { background: #10b981; }
+        .take-btn-dl:hover { background: #059669; }
+        .take-btn-dl.downloaded { background: #d1fae5; color: #059669; }
+
+        .take-btn-del { background: #ef4444; }
+        .take-btn-del:hover { background: #dc2626; }
+
+        .take-btn-restore { background: #f59e0b; }
+        .take-btn-restore:hover { background: #d97706; }
+
+        /* Recording Preview - Takes Playlist */
+        .recording-preview-container {
+            max-width: 600px;
+            margin: 30px auto;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 12px;
+            border: 2px solid #667eea;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+        }
+
+        .preview-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .preview-video-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto 15px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 9 / 16;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .preview-video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+            background: #000;
+            cursor: pointer;
+        }
+
+        .takes-playlist-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #eef0ff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 0.95rem;
+            color: #374151;
+        }
+
+        .preview-play-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            cursor: pointer;
+        }
+
+        .preview-play-overlay.show {
+            opacity: 1;
+        }
+
+        .preview-play-btn {
+            width: 72px; height: 72px;
+            background: rgba(255,255,255,0.92);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            color: #667eea;
+            padding-left: 6px;
+        }
+
+        .takes-playlist-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .takes-nav-btn {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 11px 22px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 120px;
+        }
+
+        .takes-nav-btn:hover {
+            background: #4f46e5;
+            transform: translateY(-2px);
+        }
+
+        .takes-restart-btn {
+            background: #8b5cf6;
+            min-width: 150px;
+        }
+
+        .takes-restart-btn:hover {
+            background: #7c3aed;
+        }
+
+        /* Botão flutuante para capturar frame */
+        .capture-frame-btn {
+            position: fixed;
+            bottom: 110px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF5252 100%);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 32px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(255, 82, 82, 0.5);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .capture-frame-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 12px 35px rgba(255, 82, 82, 0.7);
+        }
+
+        .capture-frame-btn:active {
+            transform: scale(0.95);
+        }
+
+        .capture-frame-btn.visible {
+            display: flex;
+        }
+
+        /* Editor de Imagem Overlay */
+        .image-editor-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 10000;
+            overflow: hidden;
+        }
+
+        .image-editor-overlay.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-header {
+            background: #333;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editor-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close-editor {
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .close-editor:hover {
+            background: #d32f2f;
+            transform: scale(1.1);
+        }
+
+        .editor-canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            overflow: hidden;
+            position: relative;
+            touch-action: none;
+        }
+
+        #editorCanvas {
+            max-width: 100%;
+            max-height: 100%;
+            border: 2px solid #555;
+            cursor: crosshair;
+            touch-action: none;
+            display: block;
+        }
+
+        .editor-footer {
+            background: #1a1a1a;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .footer-row {
+            display: flex;
+            gap: 6px;
+            align-items: stretch;
+            width: 100%;
+        }
+
+        .editor-btn {
+            flex: 1;
+            padding: 11px 8px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .btn-clear {
+            background: #FF5722;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #E64A19;
+        }
+
+        .btn-download {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #45a049;
+        }
+
+        .btn-undo {
+            background: #FF9800;
+            color: white;
+        }
+
+        .btn-undo:hover {
+            background: #F57C00;
+        }
+
+        .tool-btn {
+            flex: 1;
+            padding: 11px 8px;
+            background: #2a2a2a;
+            color: white;
+            border: 2px solid #444;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .tool-btn.active {
+            background: #00BCD4;
+            border-color: #00BCD4;
+        }
+
+        .tool-btn:hover {
+            background: #3a3a3a;
+            border-color: #555;
+        }
+
+        .tool-btn.active:hover {
+            background: #0097A7;
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: #2a2a2a;
+            padding: 7px 11px;
+            border-radius: 8px;
+            flex: 1;
+        }
+
+        .color-picker-wrapper label {
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        #colorPicker {
+            width: 40px;
+            height: 32px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .thickness-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #2a2a2a;
+            padding: 7px 11px;
+            border-radius: 8px;
+            flex: 1;
+        }
+
+        .thickness-wrapper label {
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        #thicknessSlider {
+            flex: 1;
+            min-width: 60px;
+        }
+
+        #thicknessValue {
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎬 Galeria de Vídeos</h1>
+    </div>
+
+    <div class="upload-section">
+        <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+            📤 Importar Vídeos
+        </button>
+        <input type="file" id="fileInput" accept="video/*,video/mp4,video/webm,video/ogg,video/quicktime" multiple>
+        <div class="stats" id="stats">Nenhum vídeo importado</div>
+        <div style="color: #999; font-size: 0.85rem; margin-top: 10px;">
+            💡 Dica: Para importar muitos vídeos, use a aba "Vídeos" ao invés de "Coleções"
+        </div>
+        <button class="delete-all-btn" onclick="deleteAllVideos()" id="deleteAllBtn" style="display: none;">
+            🗑️ Excluir Todos os Vídeos
+        </button>
+    </div>
+
+    <!-- Galeria Normal (quando não está em modo câmera) -->
+    <div class="gallery" id="galleryNormal"></div>
+
+    <!-- Container para Vídeo e Câmera Lado a Lado -->
+    <div class="side-by-side-container">
+        <div class="video-camera-wrapper">
+            <div class="gallery" id="gallery"></div>
+            <div class="video-controls-camera-mode">
+                <button class="camera-btn" onclick="advanceCheckpoint3s()" id="checkpoint3sBtn">⏩ +3s</button>
+                <button class="camera-btn" onclick="repeatCheckpoint()" id="repeatCheckpointBtn">🔁 Repetir</button>
+            </div>
+        </div>
+        
+        <!-- Camera Container -->
+        <div class="camera-container" id="cameraContainer">
+            <button class="close-camera-btn" onclick="closeCamera()">×</button>
+            <div class="camera-title">📹 Sua Câmera</div>
+            <div class="camera-wrapper">
+                <div class="camera-placeholder" id="cameraPlaceholder">
+                    <span>📷</span>
+                    <span>Clique em "Iniciar Câmera" para ver o preview</span>
+                </div>
+                <video class="camera-video" id="cameraVideo" autoplay playsinline muted></video>
+
+                <!-- Recording indicator sobreposto no vídeo -->
+                <div class="recording-indicator-camera" id="recordingIndicatorCamera">
+                    <div class="recording-dot"></div>
+                    <span>GRAVANDO</span>
+                    <span id="recordingTimer" style="font-family:'Courier New',monospace; font-size:1rem; margin-left:8px;">00:00</span>
+                </div>
+            </div>
+            
+            <div class="camera-controls">
+                <button class="camera-btn primary" onclick="startCameraRecording()" id="startCameraBtn">📷 Iniciar Câmera</button>
+                <button class="camera-btn" onclick="toggleRecording()" id="recordCameraBtn" disabled>⏺ Gravar</button>
+                <button class="camera-btn" onclick="openLastTake()" id="openLastTakeBtn" disabled>▶ Abrir Último</button>
+                <button class="camera-btn" onclick="downloadGallerySeparator()" id="separatorBtn">📁 Separador</button>
+            </div>
+
+            <!-- Lista de Takes -->
+            <div class="takes-info-camera" id="takesInfoCamera">
+                <div class="takes-title-camera">🎬 Takes Gravados</div>
+                <ul class="take-list-camera" id="takeListCamera">
+                    <li style="color:#aaa; font-style:italic; padding:8px;">Nenhum take gravado ainda</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="loading" id="loading" style="display: none;">Carregando vídeos...</div>
+
+    <!-- Preview dos Takes (abaixo das duas caixas) -->
+    <div class="recording-preview-container" id="recordingPreviewContainer" style="display: none;">
+        <div class="preview-title">🎬 Preview dos Takes</div>
+
+        <!-- Info da playlist -->
+        <div class="takes-playlist-info">
+            <span>Tocando: <strong id="previewTakeName">-</strong></span>
+            <span id="previewPlaylistProgress">0 / 0</span>
+        </div>
+
+        <div class="preview-video-wrapper" style="position:relative;">
+            <video class="preview-video" id="previewVideo" playsinline></video>
+            <!-- Overlay play/pause -->
+            <div class="preview-play-overlay" id="previewPlayOverlay">
+                <div class="preview-play-btn">▶</div>
+            </div>
+        </div>
+
+        <!-- Controles de navegação -->
+        <div class="takes-playlist-controls">
+            <button class="takes-nav-btn" onclick="previewPrevTake()">⏮ Anterior</button>
+            <button class="takes-nav-btn" onclick="previewNextTake()">⏭ Próximo</button>
+            <button class="takes-nav-btn takes-restart-btn" onclick="previewRestartPlaylist()">🔄 Reiniciar</button>
+        </div>
+    </div>
+
+    <!-- Speed Controls -->
+    <div class="speed-controls">
+        <button class="restart-float-btn" onclick="restartVideo()" title="Recomeçar vídeo">↩️</button>
+        <button class="speed-btn" onclick="setSpeed(0.5)" id="speed-0.5">0.5x</button>
+        <button class="speed-btn active" onclick="setSpeed(1.0)" id="speed-1">1.0x</button>
+        <button class="speed-btn" onclick="setSpeed(1.5)" id="speed-1.5">1.5x</button>
+        <button class="fullscreen-btn" onclick="openMiniFullscreen()" id="fullscreenBtn">⛶</button>
+        <button class="record-btn" onclick="sendToRecorder()" id="recordBtn">📹</button>
+        <button class="minimize-btn" onclick="minimizeControls()" id="minimizeBtn" title="Minimizar controles">➖</button>
+    </div>
+
+    <!-- Next Video Button -->
+    <button class="next-video-btn" onclick="goToNextVideo()" title="Próximo vídeo">⏭️</button>
+
+    <!-- Mini Fullscreen Window -->
+    <div class="mini-fullscreen-overlay" id="miniFullscreenOverlay" onclick="closeMiniFullscreen()"></div>
+    <div class="mini-fullscreen" id="miniFullscreen">
+        <button class="mini-fullscreen-close" onclick="closeMiniFullscreen()">×</button>
+        <video id="miniFullscreenVideo" loop playsinline></video>
+        
+        <!-- Progress bar -->
+        <div class="mini-progress-container">
+            <div class="mini-progress-bar" id="miniProgressBar"></div>
+            <div class="mini-checkpoint-a" id="miniCheckpointA"></div>
+            <div class="mini-checkpoint-b" id="miniCheckpointB"></div>
+        </div>
+        
+        <!-- Controls inside mini fullscreen -->
+        <div class="mini-fullscreen-controls">
+            <button class="mini-control-btn" onclick="setCheckpointA()" id="checkpointABtn">A</button>
+            <button class="mini-control-btn" onclick="setCheckpointB()" id="checkpointBBtn">B</button>
+            <button class="mini-control-btn" onclick="goToCheckpointA()" id="goToABtn">⏪</button>
+            <button class="mini-control-btn" onclick="advanceToB()" id="advanceToBBtn">⏩</button>
+            <button class="mini-control-btn" onclick="goToStart()" id="goToStartBtn">🏠</button>
+            <button class="mini-control-btn" onclick="clearAllCheckpoints()" id="clearCheckpointsBtn">🗑️</button>
+            <button class="mini-control-btn" onclick="captureCurrentFrame()" id="miniCaptureBtn">📸</button>
+            <button class="mini-control-btn" onclick="sendToRecorderFromFullscreen()" id="miniRecordBtn">📹</button>
+        </div>
+        
+        <!-- Second row of controls -->
+        <div class="mini-fullscreen-controls-row2">
+            <button class="mini-control-btn" onclick="rewindFrames()" id="rewindFramesBtn">🎞️</button>
+            <button class="mini-control-btn" onclick="returnToLastRewind()" id="returnRewindBtn">🎞️🔁</button>
+        </div>
+    </div>
+
+    <!-- Botão flutuante para capturar frame -->
+    <button class="capture-frame-btn" id="captureFrameBtn" onclick="captureCurrentFrame()">
+        📸
+    </button>
+
+    <!-- Editor de Imagem -->
+    <div class="image-editor-overlay" id="imageEditorOverlay">
+        <div class="editor-header">
+            <span class="editor-title">✏️ Editar Frame Capturado</span>
+            <button class="close-editor" onclick="closeImageEditor()">×</button>
+        </div>
+        
+        <div class="editor-canvas-area">
+            <canvas id="editorCanvas"></canvas>
+        </div>
+        
+        <div class="editor-footer">
+            <div class="footer-row">
+                <div class="tool-btn active" data-tool="draw" onclick="selectTool('draw')">
+                    ✏️ Desenhar
+                </div>
+                <div class="tool-btn" data-tool="arrow" onclick="selectTool('arrow')">
+                    ➡️ Seta
+                </div>
+                <div class="tool-btn" data-tool="text" onclick="selectTool('text')">
+                    📝 Texto
+                </div>
+            </div>
+            
+            <div class="footer-row">
+                <div class="color-picker-wrapper">
+                    <label>Cor:</label>
+                    <input type="color" id="colorPicker" value="#FF0000">
+                </div>
+                
+                <div class="thickness-wrapper">
+                    <label>Espessura:</label>
+                    <input type="range" id="thicknessSlider" min="2" max="20" value="5">
+                    <span id="thicknessValue">5</span>
+                </div>
+            </div>
+            
+            <div class="footer-row">
+                <button class="editor-btn btn-clear" onclick="clearCanvas()">
+                    🗑️ Limpar
+                </button>
+                <button class="editor-btn btn-undo" onclick="undoLastAction()">
+                    ↩️ Desfazer
+                </button>
+                <button class="editor-btn btn-download" onclick="downloadEditedFrame()">
+                    💾 Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global Variables
+        let videos = [];
+        let currentSpeed = parseFloat(localStorage.getItem('videoSpeed')) || 1.0;
+        let isScrolling = false;
+        let scrollTimeout;
+        let db;
+        let videoUrls = {};
+        let isPaused = false;
+        let slowReplayTimeout = null;
+        let previousSpeed = 1.0;
+        let miniFullscreenActive = false;
+        let currentFullscreenVideo = null;
+        let miniSlowReplayTimeout = null;
+        
+        // Checkpoint variables
+        let checkpointA = 0;
+        let checkpointB = null;
+        let isLoopingAB = false;
+        let loopTimeout = null;
+        
+        // Rewind button variable
+        let rewindSavedPosition = null; // Guarda a última posição de retrocesso
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            db = await initDB();
+            await loadVideos();
+            initSpeedButtons();
+            
+            document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+            
+            // Scroll detection
+            window.addEventListener('scroll', function() {
+                isScrolling = true;
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => isScrolling = false, 150);
+            }, false);
+        });
+
+        // IndexedDB Functions
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('VideoGalleryDB', 1);
+                
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => resolve(request.result);
+                
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('videos')) {
+                        db.createObjectStore('videos', { keyPath: 'id', autoIncrement: true });
+                    }
+                };
+            });
+        }
+
+        function saveVideoToDB(videoData) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['videos'], 'readwrite');
+                const store = transaction.objectStore('videos');
+                const request = store.add(videoData);
+                
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // Function to check if a string starts with an emoji
+        function startsWithEmoji(str) {
+            if (!str) return false;
+            
+            // Regex que detecta emojis no início da string
+            const emojiRegex = /^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}\u{1F100}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{2300}-\u{23FF}\u{2B50}\u{2B55}\u{231A}\u{231B}\u{2328}\u{23CF}\u{23E9}-\u{23F3}\u{23F8}-\u{23FA}\u{24C2}\u{25AA}\u{25AB}\u{25B6}\u{25C0}\u{25FB}-\u{25FE}\u{2600}-\u{2604}\u{260E}\u{2611}\u{2614}\u{2615}\u{2618}\u{261D}\u{2620}\u{2622}\u{2623}\u{2626}\u{262A}\u{262E}\u{262F}\u{2638}-\u{263A}\u{2640}\u{2642}\u{2648}-\u{2653}\u{265F}\u{2660}\u{2663}\u{2665}\u{2666}\u{2668}\u{267B}\u{267E}\u{267F}\u{2692}-\u{2697}\u{2699}\u{269B}\u{269C}\u{26A0}\u{26A1}\u{26A7}\u{26AA}\u{26AB}\u{26B0}\u{26B1}\u{26BD}\u{26BE}\u{26C4}\u{26C5}\u{26C8}\u{26CE}\u{26CF}\u{26D1}\u{26D3}\u{26D4}\u{26E9}\u{26EA}\u{26F0}-\u{26F5}\u{26F7}-\u{26FA}\u{26FD}\u{2702}\u{2705}\u{2708}-\u{270D}\u{270F}\u{2712}\u{2714}\u{2716}\u{271D}\u{2721}\u{2728}\u{2733}\u{2734}\u{2744}\u{2747}\u{274C}\u{274E}\u{2753}-\u{2755}\u{2757}\u{2763}\u{2764}\u{2795}-\u{2797}\u{27A1}\u{27B0}\u{27BF}\u{2934}\u{2935}\u{2B05}-\u{2B07}\u{2B1B}\u{2B1C}\u{2B50}\u{2B55}\u{3030}\u{303D}\u{3297}\u{3299}]/u;
+            
+            return emojiRegex.test(str);
+        }
+
+        function loadVideosFromDB() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['videos'], 'readonly');
+                const store = transaction.objectStore('videos');
+                const request = store.getAll();
+                
+                request.onsuccess = () => {
+                    // Filtrar vídeos que NÃO começam com emoji
+                    const allVideos = request.result;
+                    const filteredVideos = allVideos.filter(video => !startsWithEmoji(video.name));
+                    resolve(filteredVideos);
+                };
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function deleteVideoFromDB(id) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['videos'], 'readwrite');
+                const store = transaction.objectStore('videos');
+                const request = store.delete(id);
+                
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // File Upload
+        async function handleFileUpload(e) {
+            const files = Array.from(e.target.files);
+            
+            if (files.length === 0) return;
+            
+            console.log(`Iniciando upload de ${files.length} arquivos...`);
+            
+            document.getElementById('loading').style.display = 'block';
+            const stats = document.getElementById('stats');
+            
+            let successCount = 0;
+            let errorCount = 0;
+            
+            // Process files in batches to avoid memory issues
+            const batchSize = 5;
+            for (let i = 0; i < files.length; i += batchSize) {
+                const batch = files.slice(i, i + batchSize);
+                
+                // Update progress
+                stats.textContent = `Processando ${i + 1}-${Math.min(i + batchSize, files.length)} de ${files.length} vídeos...`;
+                
+                await Promise.all(batch.map(async (file) => {
+                    try {
+                        console.log(`Processando: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
+                        
+                        // Convert file to arrayBuffer for better storage
+                        const arrayBuffer = await file.arrayBuffer();
+                        const blob = new Blob([arrayBuffer], { type: file.type });
+                        
+                        const videoData = {
+                            name: file.name,
+                            blob: blob,
+                            type: file.type,
+                            timestamp: Date.now()
+                        };
+                        
+                        const id = await saveVideoToDB(videoData);
+                        videos.push({ id, name: file.name, blob: blob, type: file.type });
+                        successCount++;
+                        console.log(`✓ Salvo: ${file.name}`);
+                    } catch (error) {
+                        console.error(`✗ Erro ao processar: ${file.name}`, error);
+                        errorCount++;
+                    }
+                }));
+                
+                // Small delay between batches to avoid blocking
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            
+            console.log(`Upload concluído: ${successCount} sucessos, ${errorCount} erros`);
+            
+            videos = sortVideos(videos);
+            renderGallery();
+            updateStats();
+            
+            document.getElementById('loading').style.display = 'none';
+            
+            // Show result message
+            if (errorCount > 0) {
+                alert(`${successCount} vídeos importados com sucesso.\n${errorCount} vídeos falharam.`);
+            } else if (successCount > 0) {
+                alert(`${successCount} vídeos importados com sucesso!`);
+            }
+            
+            e.target.value = '';
+        }
+
+        // Load Videos
+        async function loadVideos() {
+            document.getElementById('loading').style.display = 'block';
+            const loadedVideos = await loadVideosFromDB();
+            
+            // Process videos to ensure blobs are properly formatted
+            videos = loadedVideos.map(video => {
+                // Ensure blob has correct type
+                if (video.blob && video.type) {
+                    return {
+                        ...video,
+                        blob: new Blob([video.blob], { type: video.type })
+                    };
+                }
+                return video;
+            });
+            
+            videos = sortVideos(videos);
+            renderGallery();
+            updateStats();
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // Sort Videos
+        function sortVideos(videosArray) {
+            const grouped = {};
+            
+            // Group by emoji
+            videosArray.forEach(video => {
+                const emoji = extractEmojis(video.name);
+                const key = emoji || '_no_emoji_';
+                if (!grouped[key]) grouped[key] = [];
+                grouped[key].push(video);
+            });
+
+            // Find sequential pairs within each group
+            Object.keys(grouped).forEach(key => {
+                const videos = grouped[key];
+                const pairs = [];
+                const used = new Set();
+                
+                for (let i = 0; i < videos.length; i++) {
+                    if (used.has(i)) continue;
+                    
+                    const baseName1 = videos[i].name.slice(0, -5);
+                    const lastChar1 = videos[i].name.slice(-5, -4);
+                    
+                    let foundPair = false;
+                    for (let j = i + 1; j < videos.length; j++) {
+                        if (used.has(j)) continue;
+                        
+                        const baseName2 = videos[j].name.slice(0, -5);
+                        const lastChar2 = videos[j].name.slice(-5, -4);
+                        
+                        if (baseName1 === baseName2 && 
+                            !isNaN(lastChar1) && !isNaN(lastChar2) &&
+                            Math.abs(parseInt(lastChar1) - parseInt(lastChar2)) === 1) {
+                            pairs.push([videos[i], videos[j]]);
+                            used.add(i);
+                            used.add(j);
+                            foundPair = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!foundPair && !used.has(i)) {
+                        pairs.push([videos[i]]);
+                        used.add(i);
+                    }
+                }
+                
+                grouped[key] = shuffleArray(pairs).flat();
+            });
+
+            // Separate with and without emoji
+            const withEmoji = [];
+            const withoutEmoji = [];
+            
+            Object.keys(grouped).forEach(key => {
+                if (key === '_no_emoji_') {
+                    withoutEmoji.push(...grouped[key]);
+                } else {
+                    withEmoji.push(...grouped[key]);
+                }
+            });
+
+            return [...shuffleArray([withEmoji]), ...withoutEmoji].flat();
+        }
+
+        // Extract Emojis
+        function extractEmojis(text) {
+            const emojiRegex = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F000}-\u{1F02F}\u{1F0A0}-\u{1F0FF}\u{1F100}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1FA00}-\u{1FA6F}\u{1FA70}-\u{1FAFF}\u{FE00}-\u{FE0F}\u{200D}]/gu;
+            const emojis = text.match(emojiRegex);
+            return emojis ? emojis.join('') : '';
+        }
+
+        // Shuffle Array (Fisher-Yates)
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // Get Video URL
+        function getVideoUrl(video) {
+            if (!video || !video.blob) {
+                console.error('Invalid video object:', video);
+                return '';
+            }
+            
+            if (!videoUrls[video.id]) {
+                try {
+                    // Create blob URL with proper type
+                    const blob = video.type ? 
+                        new Blob([video.blob], { type: video.type }) : 
+                        video.blob;
+                    videoUrls[video.id] = URL.createObjectURL(blob);
+                } catch (error) {
+                    console.error('Error creating URL for video:', video.name, error);
+                    return '';
+                }
+            }
+            return videoUrls[video.id];
+        }
+
+        // Render Gallery
+        // Intersection Observers (definir antes das funções que os usam)
+        const playObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                const item = entry.target;
+                const videoEl = item.querySelector('video');
+                if (!videoEl) return;
+                
+                const videoId = parseInt(videoEl.dataset.videoId);
+                const video = videos.find(v => v.id === videoId);
+
+                // Don't pause if in camera mode and this is the video with sound
+                const isCameraMode = document.body.classList.contains('camera-mode-active');
+                const hasSound = item.classList.contains('has-sound');
+                
+                if (entry.isIntersecting) {
+                    if (!videoEl.src && video) {
+                        const url = getVideoUrl(video);
+                        if (url) {
+                            videoEl.src = url;
+                        }
+                    }
+                    videoEl.playbackRate = currentSpeed;
+                    // Só dá play automático se o usuário ainda não interagiu com este vídeo
+                    if (!isPaused && !videoEl.dataset.hasBeenClicked) {
+                        videoEl.play().catch(err => {
+                            console.log('Play error (normal on some browsers):', err.message);
+                        });
+                    }
+                    item.classList.add('playing');
+                } else {
+                    // Only pause if NOT in camera mode OR if it doesn't have sound
+                    if (!isCameraMode || !hasSound) {
+                        videoEl.pause();
+                        videoEl.currentTime = 0;
+                        item.classList.remove('playing');
+                        if (!hasSound) {
+                            videoEl.muted = true;
+                            item.classList.remove('has-sound');
+                        }
+                    }
+                }
+            });
+        }, { threshold: 0.5 });
+
+        const preloadObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                const videoEl = entry.target.querySelector('video');
+                if (!videoEl) return;
+                
+                const videoId = parseInt(videoEl.dataset.videoId);
+                const video = videos.find(v => v.id === videoId);
+
+                if (entry.isIntersecting && !videoEl.src && video) {
+                    const url = getVideoUrl(video);
+                    if (url) {
+                        videoEl.src = url;
+                        videoEl.load();
+                    }
+                }
+            });
+        }, { rootMargin: '400px' });
+
+        function renderGallery() {
+            const gallery = document.getElementById('gallery');
+            const galleryNormal = document.getElementById('galleryNormal');
+            gallery.innerHTML = '';
+            galleryNormal.innerHTML = '';
+
+            videos.forEach((video, index) => {
+                // Criar item para galeria normal
+                const itemNormal = createVideoItem(video, index);
+                galleryNormal.appendChild(itemNormal);
+                
+                // Criar item para galeria do modo câmera
+                const itemCamera = createVideoItem(video, index);
+                gallery.appendChild(itemCamera);
+            });
+        }
+        
+        function createVideoItem(video, index) {
+                const item = document.createElement('div');
+                item.className = 'video-item';
+                item.dataset.index = index;
+                item.dataset.id = video.id;
+
+                item.innerHTML = `
+                    <button class="delete-btn" onclick="deleteVideo(${video.id})">×</button>
+                    <div class="video-wrapper">
+                        <video data-video-id="${video.id}" preload="none" muted loop playsinline></video>
+                        <div class="sound-icon">🔊</div>
+                        <div class="video-overlay">
+                            <div class="play-icon"></div>
+                        </div>
+                    </div>
+                    <div class="video-info">
+                        <div class="video-name">${video.name}</div>
+                    </div>
+                `;
+
+                const videoEl = item.querySelector('video');
+                
+                // Add error handling
+                videoEl.addEventListener('error', (e) => {
+                    console.error('Video error for:', video.name, e);
+                    // Try to reload
+                    if (videoEl.src && !videoEl.dataset.retried) {
+                        videoEl.dataset.retried = 'true';
+                        const url = getVideoUrl(video);
+                        videoEl.src = url;
+                        videoEl.load();
+                    }
+                });
+                
+                // Click to toggle sound and play/pause
+                item.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('delete-btn') || 
+                        e.target.closest('.delete-btn') || 
+                        isScrolling) return;
+                    
+                    e.preventDefault();
+                    
+                    // Mute all others e marca este como ativo
+                    document.querySelectorAll('.video-item video').forEach(v => {
+                        if (v !== videoEl) {
+                            v.muted = true;
+                            v.closest('.video-item').classList.remove('has-sound');
+                            delete v.dataset.hasBeenClicked;
+                        }
+                    });
+
+                    // Reset checkpoint 3s ao trocar de vídeo
+                    cp3sStopWatch();
+                    cp3sStart = 0;
+                    cp3sEnd = 0;
+                    
+                    // Liga o som neste vídeo
+                    videoEl.muted = false;
+                    item.classList.add('has-sound');
+                    videoEl.dataset.hasBeenClicked = 'true';
+                    
+                    // Alterna play/pause
+                    if (videoEl.paused) {
+                        videoEl.play();
+                    } else {
+                        videoEl.pause();
+                    }
+                });
+
+                // Touch/mousedown tracking (não usado mais, mas mantido para compatibilidade)
+                let touchStartTime = 0;
+                videoEl.addEventListener('mousedown', (e) => {
+                    touchStartTime = Date.now();
+                });
+                
+                videoEl.addEventListener('touchstart', (e) => {
+                    touchStartTime = Date.now();
+                });
+
+                // Removidos os eventos que reiniciavam o vídeo
+
+                // Click no nome do vídeo para reiniciar
+                const videoName = item.querySelector('.video-name');
+                videoName.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Impede que o clique no nome acione o clique do item
+                    videoEl.currentTime = 0; // Reinicia o vídeo
+                    videoEl.pause(); // Pausa primeiro
+                    
+                    // Espera 1,5 segundos e depois dá play
+                    setTimeout(() => {
+                        videoEl.play();
+                    }, 1500);
+                });
+
+                // Add timeupdate listener for A-B loop on gallery videos
+                videoEl.addEventListener('timeupdate', function() {
+                    // Only apply loop if this video has sound (is the active one)
+                    if (!this.muted && isLoopingAB) {
+                        // Se B não está definido, usar o final do vídeo como B
+                        const effectiveB = checkpointB !== null ? checkpointB : this.duration;
+                        
+                        if (this.currentTime >= effectiveB) {
+                            // Reached B (or end of video), pause and schedule loop back to A
+                            this.pause();
+                            
+                            // Clear any existing gallery loop timeout
+                            if (window.galleryLoopTimeout) {
+                                clearTimeout(window.galleryLoopTimeout);
+                            }
+                            
+                            // Wait 1000ms then loop back to A
+                            window.galleryLoopTimeout = setTimeout(() => {
+                                this.currentTime = checkpointA;
+                                this.play();
+                                window.galleryLoopTimeout = null;
+                            }, 1000);
+                        }
+                    }
+                });
+
+                // Attach observers
+                playObserver.observe(item);
+                preloadObserver.observe(item);
+                
+                return item;
+        }
+
+        // Delete Video
+        async function deleteVideo(id) {
+            if (!confirm('Deletar este vídeo permanentemente?')) return;
+            
+            await deleteVideoFromDB(id);
+            
+            if (videoUrls[id]) {
+                URL.revokeObjectURL(videoUrls[id]);
+                delete videoUrls[id];
+            }
+            
+            videos = videos.filter(v => v.id !== id);
+            renderGallery();
+            updateStats();
+        }
+
+        // Delete All Videos
+        async function deleteAllVideos() {
+            if (!confirm(`Tem certeza que deseja excluir TODOS os ${videos.length} vídeos?\n\nEsta ação não pode ser desfeita!`)) return;
+            
+            document.getElementById('loading').style.display = 'block';
+            
+            // Clear all video URLs
+            Object.keys(videoUrls).forEach(id => {
+                URL.revokeObjectURL(videoUrls[id]);
+            });
+            videoUrls = {};
+            
+            // Delete all from IndexedDB
+            try {
+                const transaction = db.transaction(['videos'], 'readwrite');
+                const store = transaction.objectStore('videos');
+                await store.clear();
+                
+                // Wait for transaction to complete
+                await new Promise((resolve, reject) => {
+                    transaction.oncomplete = resolve;
+                    transaction.onerror = reject;
+                });
+                
+                videos = [];
+                renderGallery();
+                updateStats();
+                
+                document.getElementById('loading').style.display = 'none';
+                alert('Todos os vídeos foram excluídos com sucesso!');
+            } catch (error) {
+                console.error('Error deleting all videos:', error);
+                document.getElementById('loading').style.display = 'none';
+                alert('Erro ao excluir vídeos. Tente novamente.');
+            }
+        }
+
+        // Speed Control
+        function setSpeed(speed) {
+            currentSpeed = speed;
+            localStorage.setItem('videoSpeed', speed);
+            
+            document.querySelectorAll('.video-item video').forEach(video => {
+                video.playbackRate = speed;
+            });
+            
+            // Update button states
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`speed-${speed}`).classList.add('active');
+        }
+
+        function initSpeedButtons() {
+            setSpeed(currentSpeed);
+        }
+
+        // Pause Control
+        function togglePause() {
+            isPaused = !isPaused;
+            const pauseBtn = document.getElementById('pauseBtn');
+            
+            // Find video with sound
+            const videoWithSound = document.querySelector('.video-item.has-sound video');
+            
+            if (videoWithSound) {
+                if (isPaused) {
+                    videoWithSound.pause();
+                    pauseBtn.textContent = '▶';
+                    pauseBtn.classList.add('paused');
+                } else {
+                    videoWithSound.play().catch(() => {});
+                    pauseBtn.textContent = '⏸';
+                    pauseBtn.classList.remove('paused');
+                }
+            }
+        }
+
+        // Minimize Controls
+        let controlsMinimized = false;
+        function minimizeControls() {
+            const speedControls = document.querySelector('.speed-controls');
+            const minimizeBtn = document.getElementById('minimizeBtn');
+            
+            controlsMinimized = !controlsMinimized;
+            
+            if (controlsMinimized) {
+                // Hide all buttons except minimize
+                speedControls.querySelectorAll('button:not(#minimizeBtn)').forEach(btn => {
+                    btn.style.display = 'none';
+                });
+                minimizeBtn.textContent = '➕';
+            } else {
+                // Show all buttons
+                speedControls.querySelectorAll('button').forEach(btn => {
+                    btn.style.display = '';
+                });
+                minimizeBtn.textContent = '➖';
+            }
+        }
+
+        // Next Video
+        function goToNextVideo() {
+            const videoItems = Array.from(document.querySelectorAll('.video-item'));
+            let currentSoundIndex = -1;
+            
+            videoItems.forEach((item, index) => {
+                if (item.classList.contains('has-sound')) {
+                    currentSoundIndex = index;
+                }
+            });
+            
+            if (currentSoundIndex === -1) return;
+            
+            const nextIndex = (currentSoundIndex + 1) % videos.length;
+            const nextVideoItem = videoItems[nextIndex];
+            
+            if (nextVideoItem) {
+                // Mute all
+                document.querySelectorAll('.video-item video').forEach(v => {
+                    v.muted = true;
+                    v.closest('.video-item').classList.remove('has-sound');
+                });
+
+                // Scroll to next
+                nextVideoItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                // Unmute next video
+                setTimeout(() => {
+                    const video = nextVideoItem.querySelector('video');
+                    video.muted = false;
+                    video.currentTime = 0;
+                    nextVideoItem.classList.add('has-sound');
+                    
+                    // Reset pause state
+                    isPaused = false;
+                    document.getElementById('pauseBtn').textContent = '⏸';
+                    document.getElementById('pauseBtn').classList.remove('paused');
+                }, 500);
+            }
+        }
+
+        // Update Stats
+        function updateStats() {
+            const stats = document.getElementById('stats');
+            const deleteAllBtn = document.getElementById('deleteAllBtn');
+            
+            if (videos.length === 0) {
+                stats.textContent = 'Nenhum vídeo importado';
+                deleteAllBtn.style.display = 'none';
+            } else {
+                stats.textContent = `${videos.length} vídeo${videos.length > 1 ? 's' : ''} na galeria`;
+                deleteAllBtn.style.display = 'inline-block';
+            }
+        }
+
+        // Frame Control Functions
+        // Assumindo 30fps padrão: 15 frames = 0.5 segundos
+        let frameForwardTimeout = null;
+        let frameBackwardTimeout = null;
+        
+        function frameForward() {
+            const videoWithSound = document.querySelector('.video-item.has-sound video');
+            if (!videoWithSound) return;
+            
+            // Limpar timeout anterior se existir
+            if (frameForwardTimeout) {
+                clearTimeout(frameForwardTimeout);
+            }
+            
+            // Tocar em câmera lenta 0.4x
+            videoWithSound.playbackRate = 0.4;
+            
+            // Dar play
+            videoWithSound.play();
+            
+            // Calcular quanto tempo leva para tocar 15 frames em 0.4x
+            // 15 frames em 30fps = 0.5 segundos de vídeo
+            // Em 0.4x, leva 0.5 / 0.4 = 1.25 segundos reais
+            const frameTime = 15 / 30; // 0.5 segundos de vídeo
+            const realTime = frameTime / 0.4; // tempo real para tocar em 0.4x
+            
+            // Feedback visual no botão
+            const frameBtn = document.getElementById('frameForwardBtn');
+            frameBtn.style.background = 'rgba(255, 152, 0, 0.95)';
+            frameBtn.style.borderColor = '#ff9800';
+            frameBtn.style.color = 'white';
+            
+            // Depois de tocar os 15 frames, pausar
+            frameForwardTimeout = setTimeout(() => {
+                videoWithSound.pause();
+                
+                // Remover feedback visual
+                frameBtn.style.background = '';
+                frameBtn.style.borderColor = '';
+                frameBtn.style.color = '';
+            }, realTime * 1000);
+        }
+
+        function frameBackward() {
+            const videoWithSound = document.querySelector('.video-item.has-sound video');
+            if (!videoWithSound) return;
+            
+            // Limpar timeout anterior se existir
+            if (frameBackwardTimeout) {
+                clearTimeout(frameBackwardTimeout);
+            }
+            
+            // Voltar 15 frames instantaneamente
+            const frameTime = 15 / 30; // 0.5 segundos
+            videoWithSound.currentTime = Math.max(0, videoWithSound.currentTime - frameTime);
+            
+            // Tocar esses 15 frames em câmera lenta 0.4x (revisão)
+            videoWithSound.playbackRate = 0.4;
+            videoWithSound.play();
+            
+            const realTime = frameTime / 0.4; // tempo real para tocar em 0.4x
+            
+            // Feedback visual no botão
+            const frameBtn = document.getElementById('frameBackBtn');
+            frameBtn.style.background = 'rgba(255, 152, 0, 0.95)';
+            frameBtn.style.borderColor = '#ff9800';
+            frameBtn.style.color = 'white';
+            
+            // Depois de tocar os 15 frames, pausar
+            frameBackwardTimeout = setTimeout(() => {
+                videoWithSound.pause();
+                
+                // Remover feedback visual
+                frameBtn.style.background = '';
+                frameBtn.style.borderColor = '';
+                frameBtn.style.color = '';
+            }, realTime * 1000);
+        }
+
+        // Slow Replay Function
+        function slowReplay() {
+            // Find video with sound
+            const videoWithSound = document.querySelector('.video-item.has-sound video');
+            
+            if (!videoWithSound) return;
+            
+            // Clear any existing timeout
+            if (slowReplayTimeout) {
+                clearTimeout(slowReplayTimeout);
+            }
+            
+            // Save current speed
+            previousSpeed = currentSpeed;
+            
+            // Go back 5 seconds
+            videoWithSound.currentTime = Math.max(0, videoWithSound.currentTime - 5);
+            
+            // Set speed to 0.5x
+            videoWithSound.playbackRate = 0.5;
+            
+            // Visual feedback
+            const replayBtn = document.getElementById('replayBtn');
+            replayBtn.classList.add('active');
+            
+            // After 5 seconds, restore original speed
+            slowReplayTimeout = setTimeout(() => {
+                videoWithSound.playbackRate = previousSpeed;
+                replayBtn.classList.remove('active');
+                slowReplayTimeout = null;
+            }, 5000);
+        }
+
+        // Mini Fullscreen Functions
+        function openMiniFullscreen() {
+            // Find video with sound
+            const videoWithSound = document.querySelector('.video-item.has-sound video');
+            
+            if (!videoWithSound) return;
+            
+            // Get video source
+            const videoSrc = videoWithSound.src;
+            const currentTime = videoWithSound.currentTime;
+            const currentPlaybackRate = videoWithSound.playbackRate;
+            
+            // NÃO resetar checkpoints - se já existirem, mantê-los
+            // Apenas resetar na primeira vez que abre o fullscreen para um novo vídeo
+            if (checkpointA === 0 && checkpointB === null && !isLoopingAB) {
+                // Primeira vez - inicializar checkpoint A em 0
+                checkpointA = 0;
+            }
+            // Caso contrário, mantém os checkpoints existentes da galeria
+            
+            if (loopTimeout) {
+                clearTimeout(loopTimeout);
+                loopTimeout = null;
+            }
+            
+            // Set up mini fullscreen video
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            miniVideo.src = videoSrc;
+            miniVideo.currentTime = currentTime;
+            miniVideo.playbackRate = currentPlaybackRate;
+            miniVideo.muted = false;
+            
+            // Update speed buttons (se existirem - compatibilidade)
+            const speedBtns = document.querySelectorAll('.mini-control-btn[id^="mini-speed"]');
+            if (speedBtns.length > 0) {
+                speedBtns.forEach(btn => btn.classList.remove('active'));
+                const speedBtn = document.getElementById(`mini-speed-${currentPlaybackRate}`);
+                if (speedBtn) speedBtn.classList.add('active');
+            }
+            
+            // Pause original video
+            const wasPlaying = !videoWithSound.paused;
+            videoWithSound.pause();
+            
+            // Show mini fullscreen
+            document.getElementById('miniFullscreenOverlay').classList.add('active');
+            document.getElementById('miniFullscreen').classList.add('active');
+            // Só dá play se o vídeo estava tocando na galeria
+            if (wasPlaying) {
+                miniVideo.play();
+            }
+            
+            miniFullscreenActive = true;
+            currentFullscreenVideo = videoWithSound;
+            
+            // Initialize progress bar after a small delay to ensure video is loaded
+            setTimeout(() => {
+                updateProgressBar();
+                updateCheckpointAMarker();
+                updateCheckpointBMarker();
+            }, 100);
+        }
+
+        // Adicionar evento de clique no vídeo fullscreen para pause/play
+        document.getElementById('miniFullscreenVideo').addEventListener('click', function(e) {
+            e.stopPropagation(); // Impede que feche o fullscreen
+            
+            // Detectar se clicou na metade esquerda ou direita
+            const video = e.target;
+            const rect = video.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const videoWidth = rect.width;
+            const halfWidth = videoWidth / 2;
+            
+            // Metade esquerda = velocidade 0.30x
+            // Metade direita = velocidade normal (1x)
+            if (clickX < halfWidth) {
+                // Clicou na ESQUERDA - velocidade lenta
+                if (video.paused) {
+                    video.playbackRate = 0.30;
+                    video.play();
+                } else {
+                    video.pause();
+                }
+            } else {
+                // Clicou na DIREITA - velocidade normal
+                if (video.paused) {
+                    video.playbackRate = 1.0;
+                    video.play();
+                } else {
+                    video.pause();
+                }
+            }
+        });
+
+        function closeMiniFullscreen() {
+            if (!miniFullscreenActive) return;
+            
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            const currentTime = miniVideo.currentTime;
+            
+            // Clear any active replay timeout
+            if (miniSlowReplayTimeout) {
+                clearTimeout(miniSlowReplayTimeout);
+                miniSlowReplayTimeout = null;
+            }
+            
+            // Clear loop timeout do fullscreen
+            if (loopTimeout) {
+                clearTimeout(loopTimeout);
+                loopTimeout = null;
+            }
+            
+            // Update original video time and apply checkpoints
+            if (currentFullscreenVideo) {
+                currentFullscreenVideo.currentTime = currentTime;
+                // Se estava pausado no fullscreen, pausa na galeria também
+                if (miniVideo.paused) {
+                    currentFullscreenVideo.pause();
+                } else {
+                    currentFullscreenVideo.play();
+                }
+                
+                // IMPORTANTE: NÃO resetar checkpoints - mantê-los para o vídeo da galeria
+                // Os checkpoints A e B continuarão ativos no vídeo da galeria
+            }
+            
+            // Hide mini fullscreen
+            document.getElementById('miniFullscreenOverlay').classList.remove('active');
+            document.getElementById('miniFullscreen').classList.remove('active');
+            
+            // Stop and clear mini video
+            miniVideo.pause();
+            miniVideo.src = '';
+            
+            // Reset pause button (se existir - compatibilidade)
+            const pauseBtn = document.getElementById('miniPauseBtn');
+            if (pauseBtn) {
+                pauseBtn.textContent = '⏸';
+                pauseBtn.classList.remove('paused');
+            }
+            
+            miniFullscreenActive = false;
+            currentFullscreenVideo = null;
+            
+            // NÃO resetar checkpoints - eles continuam ativos na galeria
+            // checkpointA, checkpointB e isLoopingAB permanecem com seus valores
+        }
+
+        // Checkpoint Functions
+        function setCheckpointA() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            checkpointA = miniVideo.currentTime;
+            
+            // Ativar loop automaticamente quando A é definido
+            // Se B não estiver definido, vai fazer loop até o final do vídeo
+            isLoopingAB = true;
+            
+            // Resetar a posição de rewind quando A é redefinido
+            rewindSavedPosition = null;
+            
+            updateCheckpointAMarker();
+            console.log('Checkpoint A definido em:', checkpointA);
+            console.log('Loop ativado (A até', checkpointB !== null ? 'B' : 'final do vídeo', ')');
+        }
+
+        function setCheckpointB() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            checkpointB = miniVideo.currentTime;
+            
+            if (checkpointB <= checkpointA) {
+                alert('O checkpoint B deve ser depois do checkpoint A!');
+                checkpointB = null;
+                updateCheckpointBMarker(); // Hide B marker
+                return;
+            }
+            
+            // Ativar loop A-B
+            isLoopingAB = true;
+            updateCheckpointBMarker(); // Show and position B marker
+            console.log('Checkpoint B definido em:', checkpointB);
+            console.log('Loop A-B ativado');
+        }
+
+        function advanceToB() {
+            if (checkpointB === null) {
+                alert('Defina o checkpoint B primeiro!');
+                return;
+            }
+            
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            
+            // Mover A para onde estava B
+            checkpointA = checkpointB;
+            checkpointB = null;
+            isLoopingAB = false;
+            
+            // Limpar timeout de loop se existir
+            if (loopTimeout) {
+                clearTimeout(loopTimeout);
+                loopTimeout = null;
+            }
+            
+            // Ir para o novo A e pausar
+            miniVideo.currentTime = checkpointA;
+            miniVideo.pause();
+            
+            updateCheckpointAMarker();
+            updateCheckpointBMarker(); // Hide B marker
+            console.log('Avançado para B. Novo A:', checkpointA);
+        }
+
+        function goToStart() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            // SEMPRE vai para 00:00:00 (início absoluto do vídeo)
+            miniVideo.currentTime = 0;
+            // Continue tocando automaticamente
+            miniVideo.play();
+            console.log('Voltou ao início (00:00:00) e continuou tocando');
+        }
+
+        function goToCheckpointA() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            // Volta para o checkpoint A e continua tocando
+            miniVideo.currentTime = checkpointA;
+            miniVideo.play();
+            console.log('Voltou ao checkpoint A:', checkpointA);
+        }
+
+        function rewindFrames() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            
+            // Assumindo 30 fps (padrão para a maioria dos vídeos)
+            // 45 frames = 45/30 = 1.5 segundos
+            const framesPerSecond = 30;
+            const framesToRewind = 45;
+            const secondsToRewind = framesToRewind / framesPerSecond;
+            
+            // Determinar a base: se já tem posição salva, usar ela, senão usar checkpoint A
+            let basePosition;
+            
+            if (rewindSavedPosition === null) {
+                // Primeira vez - usar checkpoint A como base
+                basePosition = checkpointA;
+            } else {
+                // Já foi usado antes - usar a última posição salva como base
+                basePosition = rewindSavedPosition;
+            }
+            
+            const targetPosition = Math.max(0, basePosition - secondsToRewind);
+            
+            // Salvar essa nova posição
+            rewindSavedPosition = targetPosition;
+            
+            // Ir para essa posição e pausar
+            miniVideo.currentTime = targetPosition;
+            miniVideo.pause();
+            
+            showSuccessMessage();
+            console.log('Retrocedeu 45 frames. Nova posição:', targetPosition.toFixed(3));
+        }
+
+        function returnToLastRewind() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            
+            if (rewindSavedPosition !== null) {
+                // Voltar para o último ponto de retrocesso salvo
+                miniVideo.currentTime = rewindSavedPosition;
+                miniVideo.pause();
+                
+                showSuccessMessage();
+                console.log('Voltou para o último ponto de retrocesso:', rewindSavedPosition.toFixed(3));
+            } else {
+                // Se não há ponto salvo, ir para o checkpoint A
+                miniVideo.currentTime = checkpointA;
+                miniVideo.pause();
+                
+                showSuccessMessage();
+                console.log('Não há ponto de retrocesso. Foi para o checkpoint A:', checkpointA);
+            }
+        }
+
+        function showSuccessMessage() {
+            // Criar elemento de mensagem se não existir
+            let successMsg = document.getElementById('successMessage');
+            if (!successMsg) {
+                successMsg = document.createElement('div');
+                successMsg.id = 'successMessage';
+                successMsg.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(52, 199, 89, 0.95);
+                    color: white;
+                    padding: 20px 40px;
+                    border-radius: 15px;
+                    font-size: 24px;
+                    font-weight: bold;
+                    z-index: 10000;
+                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+                    opacity: 0;
+                    transition: opacity 0.2s ease;
+                    pointer-events: none;
+                `;
+                successMsg.textContent = 'Sucesso ✅';
+                document.body.appendChild(successMsg);
+            }
+            
+            // Mostrar mensagem
+            successMsg.style.opacity = '1';
+            
+            // Esconder após 800ms
+            setTimeout(() => {
+                successMsg.style.opacity = '0';
+            }, 800);
+        }
+
+        function clearAllCheckpoints() {
+            if (confirm('Limpar todos os checkpoints A e B?')) {
+                checkpointA = 0;
+                checkpointB = null;
+                isLoopingAB = false;
+                
+                // Resetar a posição de rewind
+                rewindSavedPosition = null;
+                
+                // Limpar timeout de loop se existir
+                if (loopTimeout) {
+                    clearTimeout(loopTimeout);
+                    loopTimeout = null;
+                }
+                if (window.galleryLoopTimeout) {
+                    clearTimeout(window.galleryLoopTimeout);
+                    window.galleryLoopTimeout = null;
+                }
+                
+                updateCheckpointAMarker();
+                updateCheckpointBMarker();
+                console.log('Checkpoints limpos');
+            }
+        }
+
+        // Progress Bar Functions
+        function updateProgressBar() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            const progressBar = document.getElementById('miniProgressBar');
+            
+            if (!miniVideo || !progressBar) return;
+            
+            const progress = (miniVideo.currentTime / miniVideo.duration) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        function updateCheckpointAMarker() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            const checkpointMarker = document.getElementById('miniCheckpointA');
+            
+            if (!miniVideo || !checkpointMarker || !miniVideo.duration) return;
+            
+            const position = (checkpointA / miniVideo.duration) * 100;
+            checkpointMarker.style.left = position + '%';
+        }
+
+        function updateCheckpointBMarker() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            const checkpointMarker = document.getElementById('miniCheckpointB');
+            
+            if (!miniVideo || !checkpointMarker || !miniVideo.duration) return;
+            
+            if (checkpointB !== null) {
+                const position = (checkpointB / miniVideo.duration) * 100;
+                checkpointMarker.style.left = position + '%';
+                checkpointMarker.style.display = 'block';
+            } else {
+                checkpointMarker.style.display = 'none';
+            }
+        }
+
+        // Add timeupdate listener to video for progress bar and A-B loop
+        document.getElementById('miniFullscreenVideo').addEventListener('timeupdate', function() {
+            if (!miniFullscreenActive) return;
+            
+            updateProgressBar();
+            
+            // Check if we need to loop A-B
+            if (isLoopingAB) {
+                // Se B não está definido, usar o final do vídeo como B
+                const effectiveB = checkpointB !== null ? checkpointB : this.duration;
+                
+                if (this.currentTime >= effectiveB) {
+                    // Reached B (or end of video), pause and schedule loop back to A
+                    this.pause();
+                    
+                    // Clear any existing timeout
+                    if (loopTimeout) {
+                        clearTimeout(loopTimeout);
+                    }
+                    
+                    // Wait 1000ms then loop back to A
+                    loopTimeout = setTimeout(() => {
+                        this.currentTime = checkpointA;
+                        this.play();
+                        loopTimeout = null;
+                    }, 1000);
+                }
+            }
+        });
+
+
+        // Mini Fullscreen Control Functions
+        function setMiniSpeed(speed) {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            miniVideo.playbackRate = speed;
+            
+            // Update button states
+            document.querySelectorAll('.mini-control-btn[id^="mini-speed"]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`mini-speed-${speed}`).classList.add('active');
+        }
+
+        function toggleMiniPause() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            const pauseBtn = document.getElementById('miniPauseBtn');
+            
+            if (miniVideo.paused) {
+                miniVideo.play();
+                pauseBtn.textContent = '⏸';
+                pauseBtn.classList.remove('paused');
+            } else {
+                miniVideo.pause();
+                pauseBtn.textContent = '▶';
+                pauseBtn.classList.add('paused');
+            }
+        }
+
+        function miniSlowReplay() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            
+            // Clear any existing timeout
+            if (miniSlowReplayTimeout) {
+                clearTimeout(miniSlowReplayTimeout);
+            }
+            
+            // Save current speed
+            const previousSpeed = miniVideo.playbackRate;
+            
+            // Go back 5 seconds
+            miniVideo.currentTime = Math.max(0, miniVideo.currentTime - 5);
+            
+            // Set speed to 0.5x
+            miniVideo.playbackRate = 0.5;
+            
+            // Visual feedback
+            const replayBtn = document.getElementById('miniReplayBtn');
+            replayBtn.classList.add('active');
+            
+            // Update speed button
+            document.querySelectorAll('.mini-control-btn[id^="mini-speed"]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById('mini-speed-0.5').classList.add('active');
+            
+            // After 5 seconds, restore original speed
+            miniSlowReplayTimeout = setTimeout(() => {
+                miniVideo.playbackRate = previousSpeed;
+                replayBtn.classList.remove('active');
+                
+                // Update speed button back
+                document.querySelectorAll('.mini-control-btn[id^="mini-speed"]').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                document.getElementById(`mini-speed-${previousSpeed}`).classList.add('active');
+                
+                miniSlowReplayTimeout = null;
+            }, 5000);
+        }
+
+        function miniGoToNext() {
+            // Close mini fullscreen first
+            const currentTime = document.getElementById('miniFullscreenVideo').currentTime;
+            closeMiniFullscreen();
+            
+            // Wait a bit for animation
+            setTimeout(() => {
+                goToNextVideo();
+                
+                // Reopen mini fullscreen with new video
+                setTimeout(() => {
+                    openMiniFullscreen();
+                }, 800);
+            }, 300);
+        }
+
+        // Close mini fullscreen with ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && miniFullscreenActive) {
+                closeMiniFullscreen();
+            }
+        });
+
+        // ====== CHECKPOINT 3S ======
+        let cp3sStart = 0;
+        let cp3sEnd = 0;
+        let cp3sTimeout = null;
+        let cp3sWatchVideo = null;
+
+        function getActiveGalleryVideo() {
+            const v = document.querySelector('.video-item.has-sound video');
+            return v;
+        }
+
+        function cp3sStopWatch() {
+            if (cp3sWatchVideo) {
+                cp3sWatchVideo.removeEventListener('timeupdate', cp3sOnTimeUpdate);
+                cp3sWatchVideo = null;
+            }
+            if (cp3sTimeout) { clearTimeout(cp3sTimeout); cp3sTimeout = null; }
+        }
+
+        function cp3sOnTimeUpdate() {
+            if (cp3sWatchVideo && cp3sWatchVideo.currentTime >= cp3sEnd) {
+                cp3sWatchVideo.pause();
+                cp3sWatchVideo.currentTime = cp3sEnd;
+                cp3sStopWatch();
+            }
+        }
+
+        function advanceCheckpoint3s() {
+            const video = getActiveGalleryVideo();
+            if (!video) { alert('Nenhum vídeo ativo! Clique em um vídeo primeiro.'); return; }
+
+            cp3sStopWatch();
+
+            cp3sStart = cp3sEnd;
+            cp3sEnd = cp3sStart + 3;
+
+            if (video.duration && cp3sEnd > video.duration) {
+                cp3sEnd = video.duration;
+            }
+
+            playCheckpointWindow(video);
+        }
+
+        function repeatCheckpoint() {
+            const video = getActiveGalleryVideo();
+            if (!video) { alert('Nenhum vídeo ativo! Clique em um vídeo primeiro.'); return; }
+
+            cp3sStopWatch();
+            playCheckpointWindow(video);
+        }
+
+        function playCheckpointWindow(video) {
+            video.currentTime = cp3sStart;
+            video.muted = false;
+
+            // Monitora via timeupdate — funciona com play ou pause
+            cp3sWatchVideo = video;
+            video.addEventListener('timeupdate', cp3sOnTimeUpdate);
+
+            video.play();
+        }
+        let cameraStream;
+        let mediaRecorder;
+        let currentTakeChunks = [];
+        let cameraTakes = []; // Array de takes: {chunks, deleted, downloaded}
+        let isRecordingCamera = false;
+        let recordingStartTime;
+        let recordingTimerInterval;
+        let elapsedCameraTime = 0;
+
+        // Send to Recorder (Now opens camera in same page)
+        function sendToRecorder(startTime = null) {
+            // Find video with sound in the normal gallery
+            const videoWithSoundNormal = document.querySelector('#galleryNormal .video-item.has-sound');
+            
+            if (!videoWithSoundNormal) {
+                alert('Nenhum vídeo com som selecionado! Clique em um vídeo para ligar o som primeiro.');
+                return;
+            }
+            
+            // Get the video ID
+            const videoId = videoWithSoundNormal.dataset.id;
+            
+            // Pause and mute the video in normal gallery
+            const videoElNormal = videoWithSoundNormal.querySelector('video');
+            if (videoElNormal) {
+                videoElNormal.pause();
+                videoElNormal.muted = true;
+            }
+            
+            // Activate camera mode
+            document.body.classList.add('camera-mode-active');
+            document.getElementById('cameraContainer').classList.add('active');
+            
+            // Wait a bit for the mode to activate, then find and activate sound on the same video in camera gallery
+            setTimeout(() => {
+                const videoInCameraMode = document.querySelector(`#gallery .video-item[data-id="${videoId}"]`);
+                if (videoInCameraMode) {
+                    const videoEl = videoInCameraMode.querySelector('video');
+                    if (videoEl) {
+                        if (startTime !== null) {
+                            videoEl.currentTime = startTime;
+                        }
+                        videoEl.muted = false;
+                        videoInCameraMode.classList.add('has-sound');
+                        videoEl.play().catch(err => console.log('Play error:', err));
+                    }
+                }
+                
+                document.querySelector('.side-by-side-container').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        function sendToRecorderFromFullscreen() {
+            const miniVideo = document.getElementById('miniFullscreenVideo');
+            const savedTime = miniVideo.currentTime;
+            closeMiniFullscreen();
+            setTimeout(() => {
+                sendToRecorder(savedTime);
+                setTimeout(() => {
+                    console.log('Vídeo enviado para gravador na posição:', savedTime);
+                }, 300);
+            }, 200);
+        }
+
+        // Camera Functions
+        async function startCameraRecording() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: { exact: 'environment' },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 },
+                        aspectRatio: { ideal: 16/9 }
+                    }, 
+                    audio: true 
+                });
+                
+                const cameraVideo = document.getElementById('cameraVideo');
+                const placeholder = document.getElementById('cameraPlaceholder');
+                
+                cameraVideo.srcObject = cameraStream;
+                cameraVideo.muted = true;
+                cameraVideo.volume = 0;
+                cameraVideo.classList.add('active');
+                
+                setTimeout(async () => {
+                    try { await cameraVideo.play(); } catch (e) { console.error('Play error:', e); }
+                }, 300);
+                
+                document.getElementById('startCameraBtn').disabled = true;
+                document.getElementById('recordCameraBtn').disabled = false;
+                document.getElementById('startCameraBtn').textContent = '✓ Câmera Ativa';
+                
+            } catch (error) {
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, 
+                        audio: true 
+                    });
+                    
+                    const cameraVideo = document.getElementById('cameraVideo');
+                    cameraVideo.srcObject = cameraStream;
+                    cameraVideo.muted = true;
+                    cameraVideo.classList.add('active');
+                    setTimeout(async () => { await cameraVideo.play(); }, 300);
+                    
+                    document.getElementById('startCameraBtn').disabled = true;
+                    document.getElementById('recordCameraBtn').disabled = false;
+                    document.getElementById('startCameraBtn').textContent = '✓ Câmera Ativa';
+                    
+                } catch (fallbackError) {
+                    alert('Erro ao acessar câmera: ' + fallbackError.message);
+                }
+            }
+        }
+
+        function generateSafeRandomNumber() {
+            let number;
+            do {
+                number = Math.floor(Math.random() * 9000) + 1000;
+            } while (number % 10 === 1 || number % 10 === 2 || number % 10 === 3);
+            return number;
+        }
+
+        function toggleRecording() {
+            if (isRecordingCamera) {
+                stopCameraTakeRecording();
+            } else {
+                startCameraTakeRecording();
+            }
+        }
+
+        function createCameraMediaRecorder() {
+            currentTakeChunks = [];
+            
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+                ? 'video/webm;codecs=vp9,opus'
+                : 'video/webm;codecs=vp9';
+            
+            mediaRecorder = new MediaRecorder(cameraStream, { mimeType });
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    currentTakeChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                console.log('Take capturado com', currentTakeChunks.length, 'chunks');
+            };
+
+            mediaRecorder.start(100);
+        }
+
+        function startCameraTakeRecording() {
+            if (!cameraStream) return;
+            
+            createCameraMediaRecorder();
+            isRecordingCamera = true;
+            
+            document.getElementById('recordCameraBtn').textContent = '⏹ Parar';
+            document.getElementById('recordCameraBtn').classList.add('recording');
+            document.getElementById('recordingIndicatorCamera').classList.add('active');
+            
+            elapsedCameraTime = 0;
+            recordingStartTime = Date.now();
+            recordingTimerInterval = setInterval(updateRecordingTimer, 100);
+        }
+
+        function stopCameraTakeRecording() {
+            if (!mediaRecorder || !isRecordingCamera) return;
+            
+            mediaRecorder.stop();
+            
+            setTimeout(() => {
+                if (currentTakeChunks.length > 0) {
+                    cameraTakes.push({
+                        chunks: [...currentTakeChunks],
+                        deleted: false,
+                        downloaded: false
+                    });
+                    updateTakeListCamera();
+                    rebuildPreviewPlaylist();
+                    
+                    // Ativar botão de baixar todos
+                    const activeTakes = cameraTakes.filter(t => !t.deleted);
+                    document.getElementById('openLastTakeBtn').disabled = activeTakes.length === 0;
+                    
+                    console.log('Take salvo! Total de takes:', cameraTakes.length);
+                }
+            }, 200);
+            
+            isRecordingCamera = false;
+            document.getElementById('recordCameraBtn').textContent = '⏺ Gravar';
+            document.getElementById('recordCameraBtn').classList.remove('recording');
+            document.getElementById('recordingIndicatorCamera').classList.remove('active');
+            
+            clearInterval(recordingTimerInterval);
+        }
+
+        function updateRecordingTimer() {
+            elapsedCameraTime = Date.now() - recordingStartTime;
+            const totalSeconds = Math.floor(elapsedCameraTime / 1000);
+            const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+            const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('recordingTimer').textContent = `${minutes}:${seconds}`;
+        }
+
+        function updateTakeListCamera() {
+            const list = document.getElementById('takeListCamera');
+            list.innerHTML = '';
+            
+            if (cameraTakes.length === 0) {
+                list.innerHTML = '<li style="color:#aaa; font-style:italic; padding:8px;">Nenhum take gravado ainda</li>';
+                return;
+            }
+            
+            cameraTakes.forEach((take, index) => {
+                const li = document.createElement('li');
+                li.className = 'take-item-camera' + (take.deleted ? ' deleted' : '');
+                
+                const info = document.createElement('span');
+                info.textContent = `Take ${index + 1} ${take.deleted ? '❌' : ''}`;
+                
+                const actions = document.createElement('div');
+                actions.className = 'take-actions-camera';
+                
+                const btnDl = document.createElement('button');
+                btnDl.className = 'take-action-btn take-btn-dl' + (take.downloaded ? ' downloaded' : '');
+                btnDl.textContent = take.downloaded ? '✅' : '⬇';
+                btnDl.disabled = take.deleted;
+                btnDl.title = 'Baixar este take';
+                btnDl.onclick = () => downloadSingleCameraTake(index);
+                
+                const btnDel = document.createElement('button');
+                btnDel.className = 'take-action-btn take-btn-del';
+                btnDel.textContent = '✕';
+                btnDel.disabled = take.deleted;
+                btnDel.title = 'Excluir este take';
+                btnDel.onclick = () => deleteCameraTake(index);
+                
+                const btnRestore = document.createElement('button');
+                btnRestore.className = 'take-action-btn take-btn-restore';
+                btnRestore.textContent = '↩️';
+                btnRestore.disabled = !take.deleted;
+                btnRestore.title = 'Restaurar take';
+                btnRestore.onclick = () => restoreCameraTake(index);
+                
+                actions.appendChild(btnDl);
+                actions.appendChild(btnDel);
+                actions.appendChild(btnRestore);
+                
+                li.appendChild(info);
+                li.appendChild(actions);
+                list.appendChild(li);
+            });
+        }
+
+        function downloadSingleCameraTake(index) {
+            const take = cameraTakes[index];
+            if (!take || take.deleted) return;
+            
+            const blob = new Blob(take.chunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            
+            const randomNumber = generateSafeRandomNumber();
+            const fileName = `🟣ABRIR_TREINO_${randomNumber}_take${index + 1}.webm`;
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            
+            cameraTakes[index].downloaded = true;
+            updateTakeListCamera();
+            
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 1000);
+            
+            console.log(`✓ Download take ${index + 1} iniciado`);
+        }
+
+        function deleteCameraTake(index) {
+            cameraTakes[index].deleted = true;
+            updateTakeListCamera();
+            rebuildPreviewPlaylist();
+            
+            const activeTakes = cameraTakes.filter(t => !t.deleted);
+            document.getElementById('openLastTakeBtn').disabled = activeTakes.length === 0;
+        }
+
+        function restoreCameraTake(index) {
+            cameraTakes[index].deleted = false;
+            updateTakeListCamera();
+            rebuildPreviewPlaylist();
+            
+            const activeTakes = cameraTakes.filter(t => !t.deleted);
+            document.getElementById('openLastTakeBtn').disabled = activeTakes.length === 0;
+        }
+
+        function openLastTake() {
+            const lastActiveIndex = cameraTakes.map((t, i) => (!t.deleted ? i : -1)).filter(i => i >= 0).pop();
+            if (lastActiveIndex === undefined) return;
+
+            // Achar esse take na playlist de preview
+            const playlistIndex = previewPlaylistUrls.findIndex(p => p.index === lastActiveIndex);
+            if (playlistIndex >= 0) {
+                previewPlayTake(playlistIndex, true);
+                document.getElementById('recordingPreviewContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function downloadGallerySeparator() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1080;
+            canvas.height = 1920;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(0, 0, 1080, 1920);
+            
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 100px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('SEPARADOR', 540, 960);
+            
+            canvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `separador_${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 1000);
+                console.log('✓ Separador baixado');
+            }, 'image/png');
+        }
+
+        // ====== PREVIEW PLAYLIST DE TAKES ======
+        let previewPlaylistUrls = [];
+        let previewCurrentIndex = 0;
+
+        function rebuildPreviewPlaylist() {
+            // Limpar URLs antigas
+            previewPlaylistUrls.forEach(item => URL.revokeObjectURL(item.url));
+            previewPlaylistUrls = [];
+
+            cameraTakes.forEach((take, index) => {
+                if (!take.deleted) {
+                    const blob = new Blob(take.chunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    previewPlaylistUrls.push({ url, name: `Take ${index + 1}`, index });
+                }
+            });
+
+            const container = document.getElementById('recordingPreviewContainer');
+            if (previewPlaylistUrls.length > 0) {
+                container.style.display = 'block';
+                previewCurrentIndex = 0;
+                previewPlayTake(0);
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        function previewPlayTake(index, autoplay = false) {
+            if (index < 0 || index >= previewPlaylistUrls.length) return;
+            previewCurrentIndex = index;
+            const take = previewPlaylistUrls[index];
+            const video = document.getElementById('previewVideo');
+            video.src = take.url;
+            document.getElementById('previewTakeName').textContent = take.name;
+            document.getElementById('previewPlaylistProgress').textContent =
+                `${index + 1} / ${previewPlaylistUrls.length}`;
+            if (autoplay) {
+                video.play().catch(e => console.log('Autoplay bloqueado:', e));
+            }
+        }
+
+        function previewPrevTake() {
+            if (previewCurrentIndex > 0) previewPlayTake(previewCurrentIndex - 1, true);
+        }
+
+        function previewNextTake() {
+            if (previewCurrentIndex < previewPlaylistUrls.length - 1)
+                previewPlayTake(previewCurrentIndex + 1, true);
+        }
+
+        function previewRestartPlaylist() {
+            previewPlayTake(0, true);
+        }
+
+        // Eventos do vídeo de preview
+        document.addEventListener('DOMContentLoaded', () => {
+            const previewVideo = document.getElementById('previewVideo');
+            const overlay = document.getElementById('previewPlayOverlay');
+
+            // Autoplay no próximo take ao terminar
+            previewVideo.addEventListener('ended', () => {
+                overlay.classList.add('show');
+                if (previewCurrentIndex < previewPlaylistUrls.length - 1) {
+                    previewPlayTake(previewCurrentIndex + 1, true);
+                }
+            });
+
+            // Overlay de play/pause
+            previewVideo.addEventListener('pause', () => overlay.classList.add('show'));
+            previewVideo.addEventListener('play',  () => overlay.classList.remove('show'));
+
+            // Clicar no vídeo ou overlay alterna play/pause
+            const togglePreview = (e) => {
+                e.stopPropagation();
+                if (previewVideo.paused) previewVideo.play().catch(() => {});
+                else previewVideo.pause();
+            };
+            previewVideo.addEventListener('click', togglePreview);
+            overlay.addEventListener('click', togglePreview);
+            overlay.style.pointerEvents = 'auto';
+        });
+
+        function restartVideo() {
+            const videoWithSound = document.querySelector('.video-item.has-sound video');
+            if (!videoWithSound) {
+                alert('Nenhum vídeo ativo!');
+                return;
+            }
+            videoWithSound.currentTime = 0;
+            videoWithSound.muted = false;
+            videoWithSound.play();
+        }
+
+        function closeCamera() {
+            if (isRecordingCamera) {
+                stopCameraTakeRecording();
+            }
+            
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                const cameraVideo = document.getElementById('cameraVideo');
+                cameraVideo.srcObject = null;
+                cameraVideo.classList.remove('active');
+            }
+            
+            // Reset checkpoint 3s
+            cp3sStopWatch();
+            cp3sStart = 0;
+            cp3sEnd = 0;
+
+            // Reset takes
+            cameraTakes = [];
+            previewPlaylistUrls.forEach(item => URL.revokeObjectURL(item.url));
+            previewPlaylistUrls = [];
+            previewCurrentIndex = 0;
+            updateTakeListCamera();
+            
+            document.body.classList.remove('camera-mode-active');
+            document.getElementById('cameraContainer').classList.remove('active');
+            document.getElementById('recordingPreviewContainer').style.display = 'none';
+            
+            document.getElementById('startCameraBtn').disabled = false;
+            document.getElementById('startCameraBtn').textContent = '📷 Iniciar Câmera';
+            document.getElementById('recordCameraBtn').disabled = true;
+            document.getElementById('recordCameraBtn').textContent = '⏺ Gravar';
+            document.getElementById('openLastTakeBtn').disabled = true;
+        }
+
+        // ========== EDITOR DE FRAME ==========
+        
+        let canvas, ctx;
+        let isDrawing = false;
+        let currentTool = 'draw';
+        let currentColor = '#FF0000';
+        let currentThickness = 5;
+        let drawingHistory = [];
+        let originalImage = null;
+        let startX, startY;
+        let activeVideoForCapture = null;
+
+        // Initialize editor
+        function initFrameEditor() {
+            canvas = document.getElementById('editorCanvas');
+            ctx = canvas.getContext('2d');
+
+            // Color picker
+            document.getElementById('colorPicker').addEventListener('change', (e) => {
+                currentColor = e.target.value;
+            });
+
+            // Thickness slider
+            const thicknessSlider = document.getElementById('thicknessSlider');
+            const thicknessValue = document.getElementById('thicknessValue');
+            
+            thicknessSlider.addEventListener('input', (e) => {
+                currentThickness = parseInt(e.target.value);
+                thicknessValue.textContent = currentThickness;
+            });
+
+            // Mouse events
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', drawOnCanvas);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+
+            // Touch events
+            canvas.addEventListener('touchstart', handleTouchStart);
+            canvas.addEventListener('touchmove', handleTouchMove);
+            canvas.addEventListener('touchend', stopDrawing);
+        }
+
+        function selectTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-tool="${tool}"]`).classList.add('active');
+        }
+
+        function captureCurrentFrame() {
+            // Find current active video (o que está com som)
+            let videoElement = null;
+            
+            // Try mini fullscreen first
+            if (miniFullscreenActive) {
+                videoElement = document.getElementById('miniFullscreenVideo');
+            }
+            
+            // Try to find the video with sound (has-sound class and not muted)
+            if (!videoElement) {
+                // Procurar vídeo com som ativo (classe has-sound e não mutado)
+                const videoWithSound = document.querySelector('.video-item.has-sound video');
+                if (videoWithSound && !videoWithSound.muted) {
+                    videoElement = videoWithSound;
+                }
+            }
+            
+            // Fallback: try any playing video
+            if (!videoElement) {
+                const playingVideos = document.querySelectorAll('.video-item.playing video');
+                if (playingVideos.length > 0) {
+                    videoElement = playingVideos[0];
+                }
+            }
+            
+            if (!videoElement) {
+                alert('Nenhum vídeo ativo! Reproduza um vídeo primeiro.');
+                return;
+            }
+
+            // Pause video
+            if (!videoElement.paused) {
+                videoElement.pause();
+            }
+
+            activeVideoForCapture = videoElement;
+
+            // Create canvas to capture frame
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            tempCanvas.width = videoElement.videoWidth;
+            tempCanvas.height = videoElement.videoHeight;
+            
+            // Draw current frame
+            tempCtx.drawImage(videoElement, 0, 0);
+            
+            // Convert to image
+            tempCanvas.toBlob((blob) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    openImageEditor(e.target.result);
+                };
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function openImageEditor(imageData) {
+            const img = new Image();
+            img.onload = () => {
+                // Setup canvas with image
+                canvas.width = img.width;
+                canvas.height = img.height;
+                
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                
+                originalImage = img;
+                drawingHistory = [];
+                
+                // Show editor
+                document.getElementById('imageEditorOverlay').classList.add('active');
+            };
+            img.src = imageData;
+        }
+
+        function closeImageEditor() {
+            document.getElementById('imageEditorOverlay').classList.remove('active');
+            originalImage = null;
+            drawingHistory = [];
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            startX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            startY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            if (currentTool === 'draw') {
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+            } else if (currentTool === 'text') {
+                const text = prompt('Digite o texto:');
+                if (text) {
+                    saveState();
+                    ctx.font = `bold ${currentThickness * 8}px Arial`;
+                    ctx.fillStyle = currentColor;
+                    ctx.fillText(text, startX, startY);
+                }
+                isDrawing = false;
+            }
+        }
+
+        function drawOnCanvas(e) {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            if (currentTool === 'draw') {
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = currentThickness;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            } else if (currentTool === 'arrow') {
+                // Redraw from history
+                redrawCanvas();
+                
+                // Draw arrow
+                drawArrow(startX, startY, x, y);
+            }
+        }
+
+        function stopDrawing() {
+            if (isDrawing) {
+                if (currentTool !== 'text') {
+                    saveState();
+                }
+                isDrawing = false;
+            }
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        function drawArrow(fromX, fromY, toX, toY) {
+            const headLength = 20 * (currentThickness / 5);
+            const angle = Math.atan2(toY - fromY, toX - fromX);
+
+            ctx.strokeStyle = currentColor;
+            ctx.fillStyle = currentColor;
+            ctx.lineWidth = currentThickness;
+            ctx.lineCap = 'round';
+
+            // Draw line
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            // Draw arrowhead
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(
+                toX - headLength * Math.cos(angle - Math.PI / 6),
+                toY - headLength * Math.sin(angle - Math.PI / 6)
+            );
+            ctx.lineTo(
+                toX - headLength * Math.cos(angle + Math.PI / 6),
+                toY - headLength * Math.sin(angle + Math.PI / 6)
+            );
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function saveState() {
+            drawingHistory.push(canvas.toDataURL());
+            if (drawingHistory.length > 20) {
+                drawingHistory.shift();
+            }
+        }
+
+        function undoLastAction() {
+            if (drawingHistory.length > 0) {
+                drawingHistory.pop();
+                redrawCanvas();
+            }
+        }
+
+        function redrawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(originalImage, 0, 0);
+
+            if (drawingHistory.length > 0) {
+                const img = new Image();
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0);
+                };
+                img.src = drawingHistory[drawingHistory.length - 1];
+            }
+        }
+
+        function clearCanvas() {
+            if (confirm('Deseja limpar todas as anotações?')) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(originalImage, 0, 0);
+                drawingHistory = [];
+            }
+        }
+
+        function downloadEditedFrame() {
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            link.download = `frame-editado-${timestamp}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            
+            alert('✅ Frame baixado com sucesso!');
+        }
+
+        // Show/hide capture button based on video state
+        function updateCaptureButtonVisibility() {
+            const captureBtn = document.getElementById('captureFrameBtn');
+            
+            // Check if there's a video with sound active (not muted)
+            const videoWithSound = document.querySelector('.video-item.has-sound video');
+            const hasActiveVideoWithSound = videoWithSound && !videoWithSound.muted;
+            
+            // Or if mini fullscreen is active
+            const hasMiniFullscreen = miniFullscreenActive;
+            
+            if (hasActiveVideoWithSound || hasMiniFullscreen) {
+                captureBtn.classList.add('visible');
+            } else {
+                captureBtn.classList.remove('visible');
+            }
+        }
+
+        // Initialize frame editor when page loads
+        window.addEventListener('load', () => {
+            initFrameEditor();
+            
+            // Monitor video state changes
+            setInterval(updateCaptureButtonVisibility, 500);
+        });
+    </script>
+</body>
+</html>
